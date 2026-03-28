@@ -827,9 +827,10 @@ body::after {
 </div>
 
 <script>
-// ── Credenciales Neon ─────────────────────────────────────────
-const NEON_URL  = 'https://ep-withered-smoke-amxfw84u.c-5.us-east-1.aws.neon.tech/sql/v1';
-const NEON_AUTH = 'Basic ' + btoa('neondb_owner:npg_1tnpgfqm2Uio');
+// ── Credenciales Airtable ─────────────────────────────────────
+const AIRTABLE_API_KEY = 'pat7vxNBYlybUHZMu.e85f123072a1c7b3f3c41a101411ade773d75e46e6fb0094ff6127fa995bad30';
+const AIRTABLE_BASE_ID = 'appCMPVwSk0OGTbi4';
+const AIRTABLE_TABLE   = 'Encuesta';
 // ──────────────────────────────────────────────────────────────
 
 let currentScreen = 1;
@@ -889,31 +890,37 @@ async function submitSurvey() {
   btn.textContent = 'Enviando...';
   const data = collectData();
 
-  if (!NEON_URL || NEON_URL === 'TU_URL_AQUÍ') {    showToast('BD no configurada', 'err');
-    console.log('Respuestas:', JSON.stringify(data, null, 2));
-    btn.disabled = false;
-    btn.textContent = 'Enviar respuestas →';
-    setTimeout(showSuccess, 600);
-    return;
-  }
   try {
-    const response = await fetch(NEON_URL, {
+    const response = await fetch(`https://api.airtable.com/v0/${AIRTABLE_BASE_ID}/${AIRTABLE_TABLE}`, {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json',
-        'Authorization': NEON_AUTH
+        'Authorization': `Bearer ${AIRTABLE_API_KEY}`,
+        'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        query: `INSERT INTO survey_responses (q1_edad,q2_frecuencia,q3_compania,q4_fuentes,q5_importancia_resenas,q6_ambiente,q7_factores,q8_info_previa,q9_caracteristicas,q10_situaciones,q11_estres,q12_idea_libre,q13_frustracion,submitted_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
-        params: [data.q1,data.q2,JSON.stringify(data.q3),JSON.stringify(data.q4),data.q5,JSON.stringify(data.q6),JSON.stringify(data.q7),JSON.stringify(data.q8),JSON.stringify(data.q9),JSON.stringify(data.q10),data.q11,data.q12,data.q13,data.submitted_at]
+        fields: {
+          q1_edad:                data.q1,
+          q2_frecuencia:          data.q2,
+          q3_compania:            JSON.stringify(data.q3),
+          q4_fuentes:             JSON.stringify(data.q4),
+          q5_importancia_resenas: data.q5 ? parseInt(data.q5) : null,
+          q6_ambiente:            JSON.stringify(data.q6),
+          q7_factores:            JSON.stringify(data.q7),
+          q8_info_previa:         JSON.stringify(data.q8),
+          q9_caracteristicas:     JSON.stringify(data.q9),
+          q10_situaciones:        JSON.stringify(data.q10),
+          q11_estres:             data.q11,
+          q12_idea_libre:         data.q12,
+          q13_frustracion:        data.q13,
+          submitted_at:           data.submitted_at
+        }
       })
     });
     if (response.ok) { showSuccess(); }
     else { throw new Error('HTTP ' + response.status); }
   } catch (err) {
     console.error(err);
-    showToast('Error al guardar. Revisa la config de BD.', 'err');
-    console.log('Respuestas:', JSON.stringify(data, null, 2));
+    showToast('Error al guardar. Intenta de nuevo.', 'err');
     btn.disabled = false;
     btn.textContent = 'Enviar respuestas →';
   }
